@@ -1,0 +1,6 @@
+{
+  "name": "Gemini Bengali Voice AI",
+  "description": "বাংলাদেশের ৬৪ জেলার আঞ্চলিক ভয়েস, প্রমিত বাংলা ও বাজার মাইকিং জেনারেটর — Gemini AI Powered",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
