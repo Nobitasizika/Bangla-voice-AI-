@@ -55,7 +55,10 @@ export interface AdminSettings {
   enableAds: boolean;
   adminPassword: string;
   siteName: string;
+  siteTagline: string;
   siteAnnouncement: string;
+  customPromptInstruction?: string;
+  proPhoneNumbers?: string[];
 }
 
 export interface PaymentRequest {

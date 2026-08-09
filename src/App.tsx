@@ -9,7 +9,7 @@ import { SubscriptionModal } from './components/SubscriptionModal';
 import { AdBanner } from './components/AdBanner';
 import { DEFAULT_ANNOUNCEMENT } from './data/presets';
 import { SpeechResponse, AdminSettings, PaymentRequest, VoiceGender, VoiceAgeGroup } from './types';
-import { Sparkles, Globe, Lock, Crown, Info, CheckCircle2, Mic2 } from 'lucide-react';
+import { Sparkles, Globe, Lock, Crown, Info, CheckCircle2, Mic2, Shield, Infinity as InfinityIcon } from 'lucide-react';
 
 const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
   freeLimit: 10,
@@ -20,15 +20,46 @@ const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
   rocketNumber: '01912345678',
   enableAds: true,
   adminPassword: 'admin',
-  siteName: 'জেমিনি ভয়েস এআই',
-  siteAnnouncement: 'বাংলাদেশের ৬৪ জেলার ভাষায় এআই ভয়েস জেনারেট করুন!',
+  siteName: 'জেমিনি ভয়েস এআই',
+  siteTagline: 'বাংলাদেশের ৬৪ জেলার খাঁটি আঞ্চলিক ভয়েস ও প্রমিত বাংলা এআই ভয়েস জেনারেটর',
+  siteAnnouncement: 'বাংলাদেশের ৬৪ জেলার ভাষায় এআই ভয়েস জেনারেট করুন — Infinity Series!',
+  customPromptInstruction: 'natural, energetic, clear Bangladeshi speaker with authentic local district dialect',
+  proPhoneNumbers: [],
 };
 
 export default function App() {
+  // Routing State for Separate Admin Page Link (#/admin or ?admin)
+  const [currentView, setCurrentView] = useState<'main' | 'admin'>(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash;
+      const search = window.location.search;
+      if (hash === '#/admin' || hash === '#admin' || search.includes('admin')) {
+        return 'admin';
+      }
+    }
+    return 'main';
+  });
+
+  // Hash listener for seamless routing
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      const search = window.location.search;
+      if (hash === '#/admin' || hash === '#admin' || search.includes('admin')) {
+        setCurrentView('admin');
+      } else {
+        setCurrentView('main');
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
   // Admin & Subscription State
   const [adminSettings, setAdminSettings] = useState<AdminSettings>(() => {
     const saved = localStorage.getItem('gemini_admin_settings');
-    return saved ? JSON.parse(saved) : DEFAULT_ADMIN_SETTINGS;
+    return saved ? { ...DEFAULT_ADMIN_SETTINGS, ...JSON.parse(saved) } : DEFAULT_ADMIN_SETTINGS;
   });
 
   const [usedCount, setUsedCount] = useState<number>(() => {
@@ -45,7 +76,6 @@ export default function App() {
     return saved ? JSON.parse(saved) : [];
   });
 
-  const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
 
   // Core Voice State
@@ -107,6 +137,7 @@ export default function App() {
           district: selectedDistrict,
           gender: selectedGender,
           ageGroup: selectedAgeGroup,
+          customInstruction: adminSettings.customPromptInstruction,
         }),
       });
 
@@ -186,14 +217,39 @@ export default function App() {
     );
   };
 
+  const handleAddProPhone = (phone: string) => {
+    const updatedPhones = [...(adminSettings.proPhoneNumbers || []), phone];
+    setAdminSettings({ ...adminSettings, proPhoneNumbers: updatedPhones });
+  };
+
+  // Render Standalone Dedicated Admin Control Page if URL is #/admin
+  if (currentView === 'admin') {
+    return (
+      <AdminPanel
+        settings={adminSettings}
+        onUpdateSettings={setAdminSettings}
+        paymentRequests={paymentRequests}
+        onApprovePayment={handleApprovePayment}
+        onRejectPayment={handleRejectPayment}
+        onAddProPhone={handleAddProPhone}
+        onBackToMainSite={() => {
+          window.location.hash = '';
+          setCurrentView('main');
+        }}
+      />
+    );
+  }
+
+  // Render Main User Application View
   return (
     <div className="min-h-screen bg-[#080d1a] text-white flex flex-col font-sans relative overflow-x-hidden selection:bg-cyan-500 selection:text-black">
       {/* Gemini Purple/Indigo Glowing Backdrop */}
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] h-[300px] bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-500 rounded-full blur-[160px] opacity-15 pointer-events-none"></div>
 
-      {/* Header */}
+      {/* Header (Clean User Header without prominent Admin button) */}
       <Header
-        onOpenAdmin={() => setIsAdminOpen(true)}
+        siteName={adminSettings.siteName}
+        siteTagline={adminSettings.siteTagline}
         onOpenSubscription={() => setIsSubModalOpen(true)}
         remainingGenerations={remainingGenerations}
         isProUser={isProUser}
@@ -259,10 +315,10 @@ export default function App() {
           <div className="flex items-center justify-between border-b border-white/10 pb-2">
             <div className="flex items-center gap-2 font-bold text-white">
               <Globe className="w-4 h-4 text-cyan-400" />
-              <span>ওয়েবসাইটে হোস্ট ও অ্যাডমিন গাইড:</span>
+              <span>ওয়েবসাইটে হোস্ট ও অ্যাডমিন প্যানেল গাইড:</span>
             </div>
             <span className="text-[10px] bg-cyan-500/20 text-cyan-300 font-mono px-2 py-0.5 rounded font-bold">
-              GEMINI BUILD READY
+              INFINITY SERIES
             </span>
           </div>
 
@@ -270,30 +326,19 @@ export default function App() {
             <div className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <p>
-                <strong>সোর্স কোড ডাউনলোড:</strong> AI Studio মেনু থেকে Export ZIP করে সহজেই সার্ভারে বসিয়ে নিতে পারবেন।
+                <strong>গোপন এডমিন লিঙ্ক:</strong> ব্রাউজারের লিঙ্কের শেষে <code className="text-cyan-300 bg-black/40 px-1 py-0.5 rounded">#/admin</code> যোগ করে আলাদাভাবে এডমিন প্যানেলে প্রবেশ করা যাবে।
               </p>
             </div>
             <div className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
               <p>
-                <strong>এডমিন প্যানেল আপডেট:</strong> অ্যাডমিন প্যানেল থেকে বিকাশ/নগদ নম্বর ও সাবস্ক্রিপশন ফি যেকোনো সময় চেঞ্জ করা যাবে।
+                <strong>এডমিন প্যানেল থেকে ফুল কন্ট্রোল:</strong> বিকাশ/নগদ নম্বর, প্রাইসিং, প্যাকেজ ফি ও টেক্সট যেকোনো সময় আপডেট করা যাবে।
               </p>
             </div>
           </div>
         </div>
 
       </main>
-
-      {/* Admin Panel Modal */}
-      <AdminPanel
-        isOpen={isAdminOpen}
-        onClose={() => setIsAdminOpen(false)}
-        settings={adminSettings}
-        onUpdateSettings={setAdminSettings}
-        paymentRequests={paymentRequests}
-        onApprovePayment={handleApprovePayment}
-        onRejectPayment={handleRejectPayment}
-      />
 
       {/* Subscription Modal */}
       <SubscriptionModal
@@ -305,8 +350,21 @@ export default function App() {
       />
 
       {/* Footer */}
-      <footer className="border-t border-cyan-500/20 bg-[#060913] py-4 text-center text-[11px] text-white/40 font-mono">
-        © {new Date().getFullYear()} GEMINI BENGALI VOICE AI • ৬৪ জেলার এআই ভয়েস জেনারেটর
+      <footer className="border-t border-cyan-500/20 bg-[#060913] py-4 px-4 text-center text-[11px] text-white/40 font-mono flex flex-wrap items-center justify-between max-w-4xl mx-auto w-full gap-2">
+        <span>© {new Date().getFullYear()} GEMINI BENGALI VOICE AI • Infinity Series</span>
+        <a
+          href="#/admin"
+          onClick={(e) => {
+            e.preventDefault();
+            window.location.hash = '#/admin';
+            setCurrentView('admin');
+          }}
+          className="text-white/30 hover:text-cyan-400 transition-colors flex items-center gap-1"
+          title="এডমিন সাইটে যান"
+        >
+          <Shield className="w-3 h-3 text-cyan-400/50" />
+          <span>এডমিন পোর্টাল</span>
+        </a>
       </footer>
     </div>
   );

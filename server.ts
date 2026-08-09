@@ -70,6 +70,7 @@ app.post("/api/generate-tts", async (req, res) => {
       tone = "hawker",
       district = "প্রমিত বাংলা",
       speakingStyle = "expressive",
+      customInstruction,
     } = req.body;
 
     if (!text || typeof text !== "string") {
@@ -78,15 +79,17 @@ app.post("/api/generate-tts", async (req, res) => {
 
     const ai = getGeminiClient();
 
-    let styleInstruction = `natural, energetic, clear Bangladeshi speaker with authentic ${district} district accent`;
-    if (tone === "hawker") {
-      styleInstruction = `vibrant, persuasive market announcement hawker (বাজারের মাইকের মাইকিং স্টাইল) with authentic ${district} regional Bangladeshi tone`;
-    } else if (tone === "excited") {
-      styleInstruction = `enthusiastic, cheerful, high-energy Bangladeshi speaker speaking in ${district} accent`;
-    } else if (tone === "calm") {
-      styleInstruction = `calm, polite, friendly Bangladeshi voice speaking with ${district} regional touch`;
-    } else if (tone === "regional") {
-      styleInstruction = `authentic traditional local dialect and accent of ${district} Bangladesh (বাংলাদেশি ${district} অঞ্চলের খাঁটি আঞ্চলিক কন্ঠস্বর)`;
+    let styleInstruction = customInstruction || `natural, energetic, clear Bangladeshi speaker with authentic ${district} district accent`;
+    if (!customInstruction) {
+      if (tone === "hawker") {
+        styleInstruction = `vibrant, persuasive market announcement hawker (বাজারের মাইকের মাইকিং স্টাইল) with authentic ${district} regional Bangladeshi tone`;
+      } else if (tone === "excited") {
+        styleInstruction = `enthusiastic, cheerful, high-energy Bangladeshi speaker speaking in ${district} accent`;
+      } else if (tone === "calm") {
+        styleInstruction = `calm, polite, friendly Bangladeshi voice speaking with ${district} regional touch`;
+      } else if (tone === "regional") {
+        styleInstruction = `authentic traditional local dialect and accent of ${district} Bangladesh (বাংলাদেশি ${district} অঞ্চলের খাঁটি আঞ্চলিক কন্ঠস্বর)`;
+      }
     }
 
     const prompt = `Speak in a ${styleInstruction} in pure Bengali language (বাংলাদেশি ${district} আঞ্চলিক সং সংলাপে বলুন):
